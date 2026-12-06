@@ -1,5 +1,6 @@
 import os
 import re
+import unicodedata
 
 
 def list_of_files(directory, extension):
@@ -125,7 +126,7 @@ def chirac_top_words(filenames):
     combined = {}
     for file in chirac_files:
         for word, count in term_frequency(file).items():
-            if word not in FRENCH_STOP_WORDS:
+            if word not in FRENCH_STOP_WORDS and len(word) > 1:
                 combined[word] = combined.get(word, 0) + count
     if not combined:
         return []
@@ -158,28 +159,86 @@ def climate_ecology_presidents(filenames):
             results[president] = ' and '.join(categories)
     return results
 
-print("Least important words:")
-print(least_important_words(files_names) or "None")
+def display_tf_idf_matrix(filenames):
+    matrix = tf_idf_matrix(filenames)
+    word_width = max(len("Word"), *(len(word) for word in matrix))
+    file_width = max(len("File"), *(len(file) for file in filenames))
 
-highest_score, highest_entries = highest_tf_idf_words(files_names)
-print("\nHighest TF-IDF score:")
-print(highest_score)
-for word, file, score in highest_entries:
-    print(word, "-", president_name(file), "-", score)
+    print("Word".ljust(word_width), end=" ")
+    for file in filenames:
+        print(president_name(file).rjust(file_width), end=" ")
+    print()
+    print("-" * (word_width + 1 + (file_width + 1) * len(filenames)))
 
-print("\nMost frequent non-stop words used by Chirac:")
-for word, count in chirac_top_words(files_names):
-    print(word, "-", count)
+    for word, row in matrix.items():
+        print(word.ljust(word_width), end=" ")
+        for score in row:
+            print(f"{score:.3f}".rjust(file_width), end=" ")
+        print()
 
-print("\nPresidents who mentioned Nation:")
-nation = nation_counts(files_names)
-for president, count in nation.items():
-    print(president, "-", count)
-if nation:
-    highest_count = max(nation.values())
-    print("Most often:", ", ".join(president for president, count in nation.items() if count == highest_count),
-          "-", highest_count)
+def display_menu():
+    print("\n===== Corpus Analysis Menu =====")
+    print("1. Display TF-IDF matrix")
+    print("2. Display least important words")
+    print("3. Display words with the highest TF-IDF score")
+    print("4. Display Chirac's most frequent words")
+    print("5. Display presidents who mentioned Nation")
+    print("6. Display presidents who discussed climate or ecology")
+    print("0. Exit")
 
-print("\nPresidents who discussed climate/ecology:")
-for president, topic in climate_ecology_presidents(files_names).items():
-    print(president, "-", topic)
+def menu():
+    while True:
+        display_menu()
+        choice = input("Choose an option: ").strip()
+
+        if choice == "1":
+            print("\nTF-IDF Matrix:")
+            display_tf_idf_matrix(files_names)
+        elif choice == "2":
+            words = least_important_words(files_names)
+            print("\nLeast important words:")
+            print(", ".join(words) if words else "None")
+        elif choice == "3":
+            highest_score, entries = highest_tf_idf_words(files_names)
+            print("\nWords with the highest TF-IDF score:")
+            print("Highest score:", highest_score)
+            for word, file, score in entries:
+                print(word, "-", president_name(file), "-", score)
+        elif choice == "4":
+            print("\nMost frequent non-stop words used by Chirac:")
+            entries = chirac_top_words(files_names)
+            if entries:
+                for word, count in entries:
+                    print(word, "-", count)
+            else:
+                print("None")
+        elif choice == "5":
+            nation = nation_counts(files_names)
+            print("\nPresidents who mentioned Nation:")
+            for president, count in nation.items():
+                print(president, "-", count)
+            if nation:
+                highest_count = max(nation.values())
+                most_frequent = [
+                    president for president, count in nation.items()
+                    if count == highest_count
+                ]
+                print("Most often:", ", ".join(most_frequent), "-", highest_count)
+            else:
+                print("No president mentioned Nation.")
+        elif choice == "6":
+            print("\nPresidents who discussed climate or ecology:")
+            results = climate_ecology_presidents(files_names)
+            if results:
+                for president, topics in results.items():
+                    print(president, "-", topics)
+            else:
+                print("None")
+        elif choice == "0":
+            print("Goodbye!")
+            break
+        else:
+            print("Invalid option. Please choose a number from 0 to 6.")
+
+if __name__ == "__main__":
+    menu()
