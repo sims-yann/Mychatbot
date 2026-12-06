@@ -51,6 +51,19 @@ def clean_file_content(filenames):
 
 clean_file_content(files_names)
 
+#defining a function to calculate term frequency
+def term_frequency(filenames):
+    term_freq = {}
+    for file in filenames:
+        content = file_content("./cleaned/"+file)
+        words = content.split()
+        for word in words:
+            if word in term_freq:
+                term_freq[word] += 1
+            else:
+                term_freq[word] = 1
+    return term_freq
+
 
 print(files_names)
 print(president)
