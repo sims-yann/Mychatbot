@@ -90,6 +90,96 @@ def tf_idf_matrix(filenames):
         tf_idf_mat[word] = row
     return tf_idf_mat
 
-print("Term Frequency:\n"+str(term_frequency(files_names[0])))
-print("Inverse Document Frequency:\n"+str(inverse_document_frequency(files_names)))
-print("TF-IDF Matrix:\n"+str(tf_idf_matrix(files_names)))
+def president_name(filename):
+    name = re.sub(r'^Nomination_', '', filename)
+    name = re.sub(r'\d*\.txt$', '', name)
+    return name
+
+def least_important_words(filenames):
+    matrix = tf_idf_matrix(filenames)
+    return [word for word, scores in matrix.items() if all(score == 0 for score in scores)]
+
+def highest_tf_idf_words(filenames):
+    matrix = tf_idf_matrix(filenames)
+    highest = max(score for scores in matrix.values() for score in scores)
+    return highest, [
+        (word, filenames[index], score)
+        for word, scores in matrix.items()
+        for index, score in enumerate(scores)
+        if score == highest
+    ]
+
+FRENCH_STOP_WORDS = {
+    'a', 'au', 'aux', 'avec', 'ce', 'ces', 'dans', 'de', 'des', 'du',
+    'elle', 'elles', 'en', 'et', 'eux', 'il', 'ils', 'je', 'la', 'le',
+    'les', 'leur', 'leurs', 'lui', 'ma', 'mais', 'me', 'mes', 'mon',
+    'ne', 'nos', 'notre', 'nous', 'on', 'ou', 'par', 'pas', 'pour',
+    'qu', 'que', 'qui', 'sa', 'se', 'ses', 'son', 'sur', 'ta', 'te',
+    'tes', 'toi', 'ton', 'tu', 'un', 'une', 'vos', 'votre', 'vous',
+    'cette', 'comme', 'est', 'sont', 'fait', 'faire', 'plus', 'tous',
+    'tout', 'y', 'd', 'l', 'n', 'j'
+}
+
+def chirac_top_words(filenames):
+    chirac_files = [file for file in filenames if president_name(file) == 'Chirac']
+    combined = {}
+    for file in chirac_files:
+        for word, count in term_frequency(file).items():
+            if word not in FRENCH_STOP_WORDS:
+                combined[word] = combined.get(word, 0) + count
+    if not combined:
+        return []
+    highest = max(combined.values())
+    return [(word, count) for word, count in combined.items() if count == highest]
+
+def nation_counts(filenames):
+    counts = {}
+    for file in filenames:
+        president = president_name(file)
+        words = file_content('./cleaned/' + file).split()
+        count = words.count('nation')
+        if count:
+            counts[president] = counts.get(president, 0) + count
+    return counts
+
+def climate_ecology_presidents(filenames):
+    results = {}
+    for file in filenames:
+        president = president_name(file)
+        words = file_content('./cleaned/' + file).split()
+        has_climate = any(word.startswith('climat') for word in words)
+        has_ecology = any(word.startswith('ecolog') for word in words)
+        if has_climate or has_ecology:
+            categories = []
+            if has_climate:
+                categories.append('Climate')
+            if has_ecology:
+                categories.append('Ecology')
+            results[president] = ' and '.join(categories)
+    return results
+
+print("Least important words:")
+print(least_important_words(files_names) or "None")
+
+highest_score, highest_entries = highest_tf_idf_words(files_names)
+print("\nHighest TF-IDF score:")
+print(highest_score)
+for word, file, score in highest_entries:
+    print(word, "-", president_name(file), "-", score)
+
+print("\nMost frequent non-stop words used by Chirac:")
+for word, count in chirac_top_words(files_names):
+    print(word, "-", count)
+
+print("\nPresidents who mentioned Nation:")
+nation = nation_counts(files_names)
+for president, count in nation.items():
+    print(president, "-", count)
+if nation:
+    highest_count = max(nation.values())
+    print("Most often:", ", ".join(president for president, count in nation.items() if count == highest_count),
+          "-", highest_count)
+
+print("\nPresidents who discussed climate/ecology:")
+for president, topic in climate_ecology_presidents(files_names).items():
+    print(president, "-", topic)
