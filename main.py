@@ -178,6 +178,19 @@ def display_tf_idf_matrix(filenames):
 
 
 # Part II: question retrieval and response generation.
+# The speeches are in French, while questions may be written in English (as in
+# the project brief's examples). Translate common topic terms into corpus terms
+# before intersecting the question with the vocabulary.
+QUESTION_TRANSLATIONS = {
+    "climate": ("climat",),
+    "climates": ("climat",),
+    "ecology": ("écologie",),
+    "ecological": ("écologique",),
+    "environment": ("environnement",),
+    "environmental": ("environnemental",),
+}
+
+
 def tokenize_text(text):
     """Apply the same lowercasing and punctuation handling as corpus cleaning."""
     cleaned_text = text.lower()
@@ -186,8 +199,16 @@ def tokenize_text(text):
 
 
 def question_words_in_corpus(question, vocabulary):
-    """Return question tokens that have TF-IDF values in the corpus."""
-    return [word for word in tokenize_text(question) if word in vocabulary]
+    """Return matching corpus terms, including supported English topic terms."""
+    matches = []
+    for word in tokenize_text(question):
+        if word in vocabulary:
+            matches.append(word)
+            continue
+        for translated_word in QUESTION_TRANSLATIONS.get(word, ()):
+            if translated_word in vocabulary:
+                matches.append(translated_word)
+    return matches
 
 
 def question_tfidf_vector(question, vocabulary, idf):
@@ -277,9 +298,9 @@ def sentence_containing_word(filename, target_word):
 
 
 QUESTION_STARTERS = {
-    "how": "After analysing the text, ",
-    "why": "Because ",
-    "can you": "Yes, of course! ",
+    "how": "Apres avoir analysé le texte, ",
+    "why": "Parce que, ",
+    "can you": "Oui bien sûr! ",
 }
 
 
