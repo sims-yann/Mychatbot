@@ -78,6 +78,18 @@ def inverse_document_frequency(filenames):
         idf[word] = total_documents / idf[word]
     return idf
 
+def tf_idf_matrix(filenames):
+    idf = inverse_document_frequency(filenames)
+    tf_idf_mat = {}
+    for word in idf:
+        row = []
+        for file in filenames:
+            term_freq = term_frequency(file)
+            tf_idf = term_freq.get(word, 0) * idf[word]
+            row.append(tf_idf)
+        tf_idf_mat[word] = row
+    return tf_idf_mat
 
-print(term_frequency(files_names[0]))
-print(inverse_document_frequency(files_names))
+print("Term Frequency:\n"+str(term_frequency(files_names[0])))
+print("Inverse Document Frequency:\n"+str(inverse_document_frequency(files_names)))
+print("TF-IDF Matrix:\n"+str(tf_idf_matrix(files_names)))
