@@ -1,6 +1,6 @@
 import os
 import re
-import unicodedata
+import math
 
 
 def list_of_files(directory, extension):
@@ -76,7 +76,7 @@ def inverse_document_frequency(filenames):
             else:
                 idf[word] = 1
     for word in idf:
-        idf[word] = total_documents / idf[word]
+        idf[word] = math.log(total_documents / idf[word], 10)
     return idf
 
 def tf_idf_matrix(filenames):
