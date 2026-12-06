@@ -24,7 +24,7 @@ def president_names(files):
     president = list(dict.fromkeys(president))
     return president
 
-president = president_names(files_names)
+#president = president_names(files_names)
 
 
 def file_content(filename):
@@ -49,7 +49,7 @@ def clean_file_content(filenames):
         cleaned_content = re.sub(r'[^\w\s]', ' ', cleaned_content)
         save("./cleaned/"+file, cleaned_content)
 
-clean_file_content(files_names)
+#clean_file_content(files_names)
 
 #defining a function to calculate term frequency
 def term_frequency(filename):
@@ -63,9 +63,21 @@ def term_frequency(filename):
                 term_freq[word] = 1
     return term_freq
 
+def inverse_document_frequency(filenames):
+    idf = {}
+    total_documents = len(filenames)
+    for filename in filenames:
+        content = file_content("./cleaned/"+filename)
+        words = set(content.split())
+        for word in words:
+            if word in idf:
+                idf[word] += 1
+            else:
+                idf[word] = 1
+    for word in idf:
+        idf[word] = total_documents / idf[word]
+    return idf
 
 
 print(term_frequency(files_names[0]))
-
-print(files_names)
-print(president)
+print(inverse_document_frequency(files_names))
